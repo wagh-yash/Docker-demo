@@ -1,0 +1,26 @@
+
+name: Docker CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  docker-build:
+    name: Build Docker Image
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Check Docker
+        run: docker --version
+
+      - name: Build Docker Image
+        run: |
+          docker build -t docker-ci-demo:latest .
+
+      - name: Check Docker Images
+        run: docker images
