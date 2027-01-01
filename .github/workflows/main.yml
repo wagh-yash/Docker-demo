@@ -1,0 +1,69 @@
+
+name: Docker CI CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build-push-deploy:
+    name: Build Push and Deploy Docker
+    runs-on: [self-hosted, linux, x64]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Check Runner
+        run: |
+          echo "Runner Name: $RUNNER_NAME"
+          echo "Runner OS: $RUNNER_OS"
+          whoami
+
+      - name: Check Docker
+        run: |
+          docker --version
+          docker ps
+
+      - name: Docker Hub Login
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build Docker Image
+        run: |
+          docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/docker-demo:latest .
+
+      - name: Push Docker Image
+        run: |
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/docker-demo:latest
+
+      - name: Pull Docker Image
+        run: |
+          docker pull ${{ secrets.DOCKERHUB_USERNAME }}/docker-demo:latest
+
+      - name: Stop Old Container
+        run: |
+          docker rm -f docker-demo-container || true
+
+      - name: Run New Container
+        run: |
+          docker run -d \
+            --name docker-demo-container \
+            -p 8080:80 \
+            ${{ secrets.DOCKERHUB_USERNAME }}/docker-demo:latest
+
+      - name: Verify Deployment
+        run: |
+          docker ps
+          curl --fail http://localhost:8080
+
+      - name: Docker Logout
+        if: always()
+        run: docker logout
